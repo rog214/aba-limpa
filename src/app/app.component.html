@@ -2,7 +2,7 @@
   <!-- BARRA SUPERIOR CAMUFLADA -->
   <header class="barra-topo">
     <div class="topo-esquerda">
-      <div class="selo-app" [attr.title]="'ToTrabalhando — ' + configSkinAtual().nome">
+      <div class="selo-app" [attr.title]="'AbaLimpa — ' + configSkinAtual().nome">
         <span class="selo-icone" aria-hidden="true">
           @if (skinAtiva() === 'ide') { &lt;/&gt; }
           @if (skinAtiva() === 'planilha') { ⊞ }
@@ -11,7 +11,7 @@
         <span class="selo-arquivo">{{ tituloArquivoTopo() }}</span>
       </div>
 
-      <div class="seletor-skins" role="tablist" aria-label="Escolher disfarce de trabalho">
+      <div class="seletor-skins" role="tablist" aria-label="Escolher ambiente de trabalho">
         @for (skin of skins; track skin.id) {
           <button
             type="button"
@@ -118,7 +118,7 @@
           [class.ativo]="modoAtivo() === 'leitura'"
           (click)="alternarModo('leitura')"
         >
-          Modo Leitura Camuflada
+          Modo Leitura Limpa
         </button>
       </div>
 
@@ -500,17 +500,17 @@
             <div class="boas-vindas-hero">
               <div class="etiqueta-topo">
                 <span class="etiqueta-dot"></span>
-                <span>ToTrabalhando</span>
+                <span>AbaLimpa</span>
                 <span>·</span>
                 <span>{{ configSkinAtual().nome }}</span>
               </div>
 
               <h1>
-                Abra sites e vídeos <em>disfarçado</em> de trabalho.
+                Pesquise, leia e assista <em>sem distrações</em> em uma única aba.
               </h1>
 
               <p class="subtitulo">
-                Cole um link abaixo ou na barra superior. Vídeos e portais compatíveis abrem em <strong>Modo Embed</strong> redimensionável; sites restritos viram <strong>Leitura Camuflada</strong> na estética da sua tela.
+                Cole uma URL ou pesquise abaixo. Vídeos e sites compatíveis abrem em <strong>Modo Embed</strong> redimensionável; portais restritos viram <strong>Modo Leitura</strong> limpo ao lado das suas anotações em IDE, Planilha ou Docs.
               </p>
 
               <form class="hero-form-url" (ngSubmit)="abrirUrl()" novalidate>
@@ -544,19 +544,19 @@
               </div>
             </div>
 
-            <!-- COLUNA DIREITA: SELETOR VISUAL DE DISFARCES + COMANDOS -->
+            <!-- COLUNA DIREITA: SELETOR VISUAL DE AMBIENTES + COMANDOS -->
             <div class="boas-vindas-painel">
               <div class="painel-box">
-                <div class="painel-box-titulo">Escolha seu disfarce</div>
-                <div class="lista-disfarces">
+                <div class="painel-box-titulo">Escolha seu ambiente</div>
+                <div class="lista-ambientes">
                   <button
                     type="button"
-                    class="card-disfarce"
+                    class="card-ambiente"
                     [class.ativo]="skinAtiva() === 'ide'"
                     (click)="selecionarSkin('ide')"
                   >
-                    <span class="disfarce-badge badge-ide">&lt;/&gt;</span>
-                    <span class="disfarce-info">
+                    <span class="ambiente-badge badge-ide">&lt;/&gt;</span>
+                    <span class="ambiente-info">
                       <strong>IDE / Código</strong>
                       <span>PedidoService.cs · editor C#/SQL editável</span>
                     </span>
@@ -564,12 +564,12 @@
 
                   <button
                     type="button"
-                    class="card-disfarce"
+                    class="card-ambiente"
                     [class.ativo]="skinAtiva() === 'planilha'"
                     (click)="selecionarSkin('planilha')"
                   >
-                    <span class="disfarce-badge badge-planilha">⊞</span>
-                    <span class="disfarce-info">
+                    <span class="ambiente-badge badge-planilha">⊞</span>
+                    <span class="ambiente-info">
                       <strong>Planilha Q4</strong>
                       <span>Consolidado_Q4.xlsx · células editáveis</span>
                     </span>
@@ -577,12 +577,12 @@
 
                   <button
                     type="button"
-                    class="card-disfarce"
+                    class="card-ambiente"
                     [class.ativo]="skinAtiva() === 'documento'"
                     (click)="selecionarSkin('documento')"
                   >
-                    <span class="disfarce-badge badge-doc">¶</span>
-                    <span class="disfarce-info">
+                    <span class="ambiente-badge badge-doc">¶</span>
+                    <span class="ambiente-info">
                       <strong>Wiki / Docs</strong>
                       <span>RFC-042 · documentação técnica interna</span>
                     </span>

@@ -705,13 +705,13 @@
   color: var(--muted);
 }
 
-.lista-disfarces {
+.lista-ambientes {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
 }
 
-.card-disfarce {
+.card-ambiente {
   width: 100%;
   display: flex;
   align-items: center;
@@ -735,7 +735,7 @@
   }
 }
 
-.disfarce-badge {
+.ambiente-badge {
   width: 32px;
   height: 32px;
   border-radius: 7px;
@@ -761,7 +761,7 @@
   background: #2563eb;
 }
 
-.disfarce-info {
+.ambiente-info {
   display: flex;
   flex-direction: column;
   gap: 0.1rem;

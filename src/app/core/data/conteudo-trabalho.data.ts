@@ -251,10 +251,10 @@ Decisões tomadas:
 export const ARTIGO_DEMO: ArtigoExtraido = {
   urlOriginal: 'https://pt.wikipedia.org/wiki/Arquitetura_de_software',
   dominio: 'pt.wikipedia.org',
-  siteNome: 'Modo Demo · Artigo Camuflado',
-  titulo: 'Como funciona o Modo Leitura Camuflada no ToTrabalhando',
+  siteNome: 'Modo Demo · Artigo Limpo',
+  titulo: 'Como funciona o Modo Leitura no AbaLimpa',
   resumo:
-    'Exemplo interativo mostrando como qualquer notícia, portal (como GE, UOL, TabNews) ou artigo público é convertido automaticamente na estética do seu ambiente de trabalho.',
+    'Exemplo interativo mostrando como qualquer notícia, portal (como GE, UOL, TabNews) ou artigo público é convertido automaticamente em leitura limpa no seu workspace.',
   imagemCapa: '',
   minutosLeitura: 2,
   extraidoEm: new Date().toISOString(),
@@ -262,7 +262,7 @@ export const ARTIGO_DEMO: ArtigoExtraido = {
     {
       tipo: 'paragrafo',
       texto:
-        'Quando você cola a URL de um site que bloqueia iframe (como GE, UOL, TabNews ou Dev.to), o ToTrabalhando extrai o conteúdo textual e as manchetes clicáveis via /api/leitura e renderiza tudo disfarçado na skin escolhida.',
+        'Quando você cola a URL de um site que bloqueia iframe (como GE, UOL, TabNews ou Dev.to), o AbaLimpa extrai o conteúdo textual e as manchetes clicáveis via /api/leitura e renderiza tudo sem anúncios no estilo do seu workspace.',
     },
     {
       tipo: 'subtitulo',

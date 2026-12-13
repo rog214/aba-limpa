@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "to-trabalhando": {
+    "aba-limpa": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -59,10 +59,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "to-trabalhando:build:production"
+              "buildTarget": "aba-limpa:build:production"
             },
             "development": {
-              "buildTarget": "to-trabalhando:build:development"
+              "buildTarget": "aba-limpa:build:development"
             }
           },
           "defaultConfiguration": "development"

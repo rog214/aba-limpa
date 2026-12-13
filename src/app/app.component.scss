@@ -1202,6 +1202,53 @@
   color: var(--muted);
 }
 
+.busca-vazia {
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+  background: var(--bg-card);
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.busca-card {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 0.7rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+}
+
+.busca-dominio {
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  color: var(--accent);
+}
+
+.busca-titulo {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.busca-desc {
+  font-size: 0.79rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
 /* ==========================================================================
    AMBIENTES EDITÁVEIS (IDE / PLANILHA / DOCS) & LEITURA CAMUFLADA
    ========================================================================== */

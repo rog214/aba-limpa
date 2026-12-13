@@ -105,12 +105,47 @@ function casaDominio(dominio: string, lista: string[]): boolean {
   return lista.some((d) => dominio === d || dominio.endsWith(`.${d}`));
 }
 
+function ehDominioBuscador(dominio: string): boolean {
+  return (
+    dominio === 'google.com' ||
+    dominio === 'google.com.br' ||
+    dominio.endsWith('.google.com') ||
+    dominio.endsWith('.google.com.br') ||
+    dominio === 'bing.com' ||
+    dominio === 'duckduckgo.com'
+  );
+}
+
+function pareceUrlOuDominio(texto: string): boolean {
+  if (/^https?:\/\//i.test(texto)) return true;
+  if (/\s/.test(texto)) return false;
+  return /^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(texto);
+}
+
 export function normalizarEResolverUrl(
   entradaBruta: string,
   hostAtual = 'localhost'
 ): ResultadoUrl | null {
   let texto = entradaBruta.trim();
   if (!texto) return null;
+
+  if (/^(javascript|data|vbscript|file):/i.test(texto)) {
+    return null;
+  }
+
+  // Se o usuario digitou um termo livre (ex: "angular 22" ou "tabela brasileirao"), abre na Pesquisa Web
+  if (!pareceUrlOuDominio(texto)) {
+    return {
+      urlOriginal: `https://www.google.com/search?q=${encodeURIComponent(texto)}`,
+      urlEmbed: '',
+      dominio: 'pesquisa.web',
+      provedor: 'Pesquisa Web Camuflada',
+      embedOficial: false,
+      bloqueiaEmbed: true,
+      modoSugerido: 'busca',
+      consultaBusca: texto,
+    };
+  }
 
   if (!/^https?:\/\//i.test(texto)) {
     texto = `https://${texto}`;
@@ -154,6 +189,21 @@ export function normalizarEResolverUrl(
       bloqueiaEmbed: true,
       modoSugerido: 'youtube',
       consultaYoutube: termoBusca,
+    };
+  }
+
+  // Buscadores web (Google, Bing, DuckDuckGo) -> Pesquisa Web Camuflada integrada
+  if (ehDominioBuscador(dominio)) {
+    const termoBusca = parsed.searchParams.get('q')?.trim() || '';
+    return {
+      urlOriginal: parsed.href,
+      urlEmbed: parsed.href,
+      dominio,
+      provedor: 'Pesquisa Web Camuflada',
+      embedOficial: false,
+      bloqueiaEmbed: true,
+      modoSugerido: 'busca',
+      consultaBusca: termoBusca,
     };
   }
 

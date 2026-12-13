@@ -1,6 +1,6 @@
 export type TipoSkin = 'ide' | 'planilha' | 'documento';
 
-export type ModoExibicao = 'embed' | 'leitura' | 'youtube';
+export type ModoExibicao = 'embed' | 'leitura' | 'youtube' | 'busca';
 
 export type TamanhoEmbed = 'compacto' | 'medio' | 'expandido' | 'livre';
 
@@ -22,6 +22,19 @@ export interface ResultadoUrl {
   bloqueiaEmbed: boolean;
   modoSugerido: ModoExibicao;
   consultaYoutube?: string;
+  consultaBusca?: string;
+}
+
+export interface ItemBuscaWeb {
+  titulo: string;
+  url: string;
+  dominio: string;
+  descricao: string;
+}
+
+export interface ResultadoBuscaWeb {
+  consulta: string;
+  resultados: ItemBuscaWeb[];
 }
 
 export interface VideoYoutubeItem {

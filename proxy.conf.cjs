@@ -3,21 +3,16 @@ const { pathToFileURL } = require('node:url');
 
 let moduloLeituraPromise = null;
 let moduloYoutubePromise = null;
+let moduloBuscaPromise = null;
 
-function carregarModuloLeitura() {
-  if (!moduloLeituraPromise) {
-    const caminho = pathToFileURL(path.join(__dirname, 'server', 'leitura.mjs')).href;
-    moduloLeituraPromise = import(caminho);
+function carregarModulo(arquivo, cacheAtual, definirCache) {
+  if (!cacheAtual) {
+    const caminho = pathToFileURL(path.join(__dirname, 'server', arquivo)).href;
+    const promessa = import(caminho);
+    definirCache(promessa);
+    return promessa;
   }
-  return moduloLeituraPromise;
-}
-
-function carregarModuloYoutube() {
-  if (!moduloYoutubePromise) {
-    const caminho = pathToFileURL(path.join(__dirname, 'server', 'youtube.mjs')).href;
-    moduloYoutubePromise = import(caminho);
-  }
-  return moduloYoutubePromise;
+  return cacheAtual;
 }
 
 module.exports = {
@@ -40,7 +35,11 @@ module.exports = {
           return false;
         }
 
-        const { extrairArtigoWeb } = await carregarModuloLeitura();
+        const { extrairArtigoWeb } = await carregarModulo(
+          'leitura.mjs',
+          moduloLeituraPromise,
+          (p) => (moduloLeituraPromise = p)
+        );
         const artigo = await extrairArtigoWeb(urlDestino);
 
         res.statusCode = 200;
@@ -72,7 +71,11 @@ module.exports = {
         const parsed = new URL(req.url, 'http://localhost');
         const consulta = parsed.searchParams.get('q') || '';
 
-        const { buscarVideosYoutube } = await carregarModuloYoutube();
+        const { buscarVideosYoutube } = await carregarModulo(
+          'youtube.mjs',
+          moduloYoutubePromise,
+          (p) => (moduloYoutubePromise = p)
+        );
         const dados = await buscarVideosYoutube(consulta);
 
         res.statusCode = 200;
@@ -86,6 +89,42 @@ module.exports = {
         res.end(
           JSON.stringify({
             erro: err?.message || 'Não foi possível buscar vídeos no YouTube.',
+          })
+        );
+        return false;
+      }
+    },
+  },
+  '/api/busca': {
+    target: 'http://localhost:4210',
+    secure: false,
+    bypass: async (req, res) => {
+      if (!req.url || !req.url.startsWith('/api/busca')) {
+        return req.url;
+      }
+
+      try {
+        const parsed = new URL(req.url, 'http://localhost');
+        const consulta = parsed.searchParams.get('q') || '';
+
+        const { buscarNaWeb } = await carregarModulo(
+          'busca.mjs',
+          moduloBuscaPromise,
+          (p) => (moduloBuscaPromise = p)
+        );
+        const dados = await buscarNaWeb(consulta);
+
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(JSON.stringify(dados));
+        return false;
+      } catch (err) {
+        res.statusCode = err?.statusCode || 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(
+          JSON.stringify({
+            erro: err?.message || 'Não foi possível realizar a pesquisa web.',
           })
         );
         return false;

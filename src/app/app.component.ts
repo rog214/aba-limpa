@@ -17,6 +17,7 @@ import {
   AbaPlanilha,
   ArquivoIde,
   ArtigoExtraido,
+  ItemBuscaWeb,
   ItemHistorico,
   ModoExibicao,
   PaginaWiki,
@@ -28,6 +29,7 @@ import {
 import { normalizarEResolverUrl } from './core/utils/url-embed.util';
 import { LeituraService } from './core/services/leitura.service';
 import { YoutubeService } from './core/services/youtube.service';
+import { BuscaService } from './core/services/busca.service';
 import { CONFIGURACOES_SKIN, CamuflagemService } from './core/services/camuflagem.service';
 import {
   ARTIGO_DEMO,
@@ -53,6 +55,7 @@ export class AppComponent implements OnInit {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly leituraService = inject(LeituraService);
   private readonly youtubeService = inject(YoutubeService);
+  private readonly buscaService = inject(BuscaService);
   private readonly camuflagemService = inject(CamuflagemService);
 
   readonly skins = Object.values(CONFIGURACOES_SKIN);
@@ -63,6 +66,7 @@ export class AppComponent implements OnInit {
     acao: 'url' | 'demo-video' | 'demo-artigo';
     url?: string;
   }> = [
+    { rotulo: 'Pesquisa Web', tag: 'Busca', acao: 'url', url: 'https://www.google.com/' },
     { rotulo: 'YouTube', tag: 'Busca', acao: 'url', url: 'https://www.youtube.com/' },
     { rotulo: 'Lofi 1h', tag: 'Demo', acao: 'demo-video' },
     { rotulo: 'G1', tag: 'Embed', acao: 'url', url: 'https://g1.globo.com/' },
@@ -101,6 +105,8 @@ export class AppComponent implements OnInit {
   readonly avisoRapido = signal<string>('');
   readonly consultaYoutube = signal<string>('lofi hip hop radio');
   readonly videosYoutube = signal<VideoYoutubeItem[]>([]);
+  readonly consultaBusca = signal<string>('');
+  readonly resultadosBusca = signal<ItemBuscaWeb[]>([]);
   readonly pilhaVoltar = signal<Array<{ url: string; modo: ModoExibicao; consulta?: string }>>([]);
 
   private ultimoEscTimestamp = 0;
@@ -159,7 +165,8 @@ export class AppComponent implements OnInit {
     return (
       this.urlResolvida() !== null ||
       this.artigoAtual() !== null ||
-      this.videosYoutube().length > 0
+      this.videosYoutube().length > 0 ||
+      this.resultadosBusca().length > 0
     );
   });
 
@@ -368,6 +375,8 @@ export class AppComponent implements OnInit {
     this.urlResolvida.set(null);
     this.artigoAtual.set(null);
     this.videosYoutube.set([]);
+    this.resultadosBusca.set([]);
+    this.consultaBusca.set('');
     this.pilhaVoltar.set([]);
     this.erroMensagem.set('');
     this.historico.set([]);
@@ -411,7 +420,12 @@ export class AppComponent implements OnInit {
         {
           url: atual.urlOriginal,
           modo: this.modoAtivo(),
-          consulta: this.modoAtivo() === 'youtube' ? this.consultaYoutube() : undefined,
+          consulta:
+            this.modoAtivo() === 'youtube'
+              ? this.consultaYoutube()
+              : this.modoAtivo() === 'busca'
+                ? this.consultaBusca()
+                : undefined,
         },
       ]);
     } else if (!salvarNaPilha) {
@@ -440,7 +454,50 @@ export class AppComponent implements OnInit {
       return;
     }
 
+    if (modo === 'busca') {
+      this.artigoAtual.set(null);
+      const termo = resolvida.consultaBusca || '';
+      this.consultaBusca.set(termo);
+      if (termo) {
+        await this.pesquisarWeb(termo);
+        this.registrarHistorico(resolvida.urlOriginal, `Busca · ${termo}`, 'busca');
+      } else {
+        this.resultadosBusca.set([]);
+      }
+      return;
+    }
+
     await this.carregarModoLeitura(resolvida.urlOriginal, resolvida.dominio);
+  }
+
+  async pesquisarWeb(termoOpcional?: string): Promise<void> {
+    const termo = (termoOpcional ?? this.consultaBusca()).trim();
+    if (!termo) return;
+    this.consultaBusca.set(termo);
+    this.carregando.set(true);
+    this.erroMensagem.set('');
+
+    try {
+      const res = await this.buscaService.pesquisar(termo);
+      this.resultadosBusca.set(res.resultados);
+      this.registrarHistorico(
+        `https://www.google.com/search?q=${encodeURIComponent(termo)}`,
+        `Busca · ${termo}`,
+        'busca'
+      );
+    } catch (erro) {
+      this.resultadosBusca.set([]);
+      this.erroMensagem.set(
+        erro instanceof Error ? erro.message : 'Não foi possível pesquisar na web.'
+      );
+    } finally {
+      this.carregando.set(false);
+    }
+  }
+
+  async abrirResultadoBusca(item: ItemBuscaWeb): Promise<void> {
+    this.urlEntrada.set(item.url);
+    await this.abrirUrl(undefined, true);
   }
 
   async pesquisarYoutube(termoOpcional?: string): Promise<void> {
@@ -496,6 +553,16 @@ export class AppComponent implements OnInit {
     if (anterior.modo === 'youtube') {
       if (this.videosYoutube().length === 0) {
         await this.pesquisarYoutube(anterior.consulta || this.consultaYoutube());
+      }
+      return;
+    }
+
+    if (anterior.modo === 'busca') {
+      if (anterior.consulta) {
+        this.consultaBusca.set(anterior.consulta);
+        if (this.resultadosBusca().length === 0) {
+          await this.pesquisarWeb(anterior.consulta);
+        }
       }
       return;
     }

@@ -35,7 +35,7 @@
       </span>
 
       <input
-        type="url"
+        type="text"
         name="urlDestino"
         class="input-url"
         autocomplete="off"
@@ -45,10 +45,10 @@
         (ngModelChange)="!modoPanico() && urlEntrada.set($event)"
         [placeholder]="
           skinAtiva() === 'planilha'
-            ? 'Cole a URL aqui (YouTube, G1, GE, UOL, Wikipedia) e pressione Enter...'
-            : 'Cole uma URL (YouTube, G1, GE, UOL, Twitch, Wikipedia) e pressione Enter...'
+            ? 'Cole uma URL ou pesquise qualquer termo (Google, YouTube, G1, GE) e Enter...'
+            : 'Cole uma URL ou digite uma pesquisa (Google, YouTube, G1, GE) e Enter...'
         "
-        aria-label="Endereço URL para abrir camuflado"
+        aria-label="Endereço URL ou termo de pesquisa"
       />
 
       @if (!modoPanico()) {
@@ -514,17 +514,17 @@
               </p>
 
               <form class="hero-form-url" (ngSubmit)="abrirUrl()" novalidate>
-                <span class="hero-form-prefixo" aria-hidden="true">https://</span>
+                <span class="hero-form-prefixo" aria-hidden="true">url / busca</span>
                 <input
-                  type="url"
+                  type="text"
                   name="urlHero"
                   class="hero-input-url"
                   autocomplete="off"
                   spellcheck="false"
                   [ngModel]="urlEntrada()"
                   (ngModelChange)="urlEntrada.set($event)"
-                  placeholder="youtube.com, g1.globo.com, ge.globo.com, tabnews.com.br..."
-                  aria-label="Endereço URL para abrir camuflado"
+                  placeholder="Cole uma URL ou digite o que quer pesquisar..."
+                  aria-label="Endereço URL ou termo de pesquisa"
                 />
                 <button type="submit" class="btn-primario-card" [disabled]="carregando()">
                   {{ carregando() ? 'Abrindo...' : 'Abrir →' }}
@@ -657,6 +657,49 @@
               </button>
             }
           </div>
+        </section>
+      } @else if (modoAtivo() === 'busca') {
+        <!-- PESQUISA WEB CAMUFLADA (GOOGLE / BING / TERMO LIVRE) -->
+        <section class="area-youtube" [style.opacity]="opacidadeConteudo() / 100">
+          <div class="yt-barra-busca">
+            <form class="yt-form" (ngSubmit)="pesquisarWeb()">
+              <input
+                type="text"
+                name="buscaWeb"
+                class="yt-input"
+                [ngModel]="consultaBusca()"
+                (ngModelChange)="consultaBusca.set($event)"
+                placeholder="Pesquisar na web camuflado (ex.: noticias hoje, angular 22, brasileirao)..."
+                aria-label="Pesquisar na web"
+              />
+              <button type="submit" class="btn-abrir">Pesquisar</button>
+            </form>
+
+            <div class="yt-atalhos">
+              <button type="button" class="btn-mini" (click)="pesquisarWeb('noticias brasil hoje')">Notícias Hoje</button>
+              <button type="button" class="btn-mini" (click)="pesquisarWeb('tabela brasileirao ge')">Brasileirão</button>
+              <button type="button" class="btn-mini" (click)="pesquisarWeb('angular 22 novidades')">Angular 22</button>
+              <button type="button" class="btn-mini" (click)="pesquisarWeb('cotacao dolar hoje')">Cotação Dólar</button>
+            </div>
+          </div>
+
+          @if (resultadosBusca().length === 0) {
+            <div class="busca-vazia">
+              Digite qualquer termo acima e pressione <strong>Enter</strong>. Os resultados aparecem no estilo da skin ativa e abrem direto ao clicar.
+            </div>
+          } @else {
+            <div class="yt-lista">
+              @for (item of resultadosBusca(); track item.url; let i = $index) {
+                <button type="button" class="busca-card" (click)="abrirResultadoBusca(item)">
+                  <span class="busca-dominio">{{ i + 1 }} · {{ item.dominio }}</span>
+                  <span class="busca-titulo">{{ item.titulo }}</span>
+                  @if (item.descricao) {
+                    <span class="busca-desc">{{ item.descricao }}</span>
+                  }
+                </button>
+              }
+            </div>
+          }
         </section>
       } @else if (modoAtivo() === 'leitura' && artigoAtual(); as artigo) {
         <!-- MODO LEITURA CAMUFLADA (COM MANCHETES CLICÁVEIS) -->

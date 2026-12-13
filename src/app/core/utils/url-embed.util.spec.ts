@@ -39,6 +39,19 @@ describe('normalizarEResolverUrl', () => {
     expect(busca?.consultaYoutube).toBe('angular 22');
   });
 
+  it('direciona Google e termos livres para a Pesquisa Web Camuflada', () => {
+    const google = normalizarEResolverUrl('https://www.google.com/');
+    expect(google?.modoSugerido).toBe('busca');
+
+    const googleQ = normalizarEResolverUrl('https://www.google.com/search?q=angular+22');
+    expect(googleQ?.modoSugerido).toBe('busca');
+    expect(googleQ?.consultaBusca).toBe('angular 22');
+
+    const livre = normalizarEResolverUrl('cotacao dolar hoje');
+    expect(livre?.modoSugerido).toBe('busca');
+    expect(livre?.consultaBusca).toBe('cotacao dolar hoje');
+  });
+
   it('converte Vimeo e Spotify para embed oficial', () => {
     const vimeo = normalizarEResolverUrl('https://vimeo.com/76979871');
     expect(vimeo?.urlEmbed).toBe('https://player.vimeo.com/video/76979871');

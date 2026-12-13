@@ -6,16 +6,19 @@
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
-O **ToTrabalhando** é uma aplicação web em Angular 22 para abrir vídeos, sites e artigos públicos dentro de interfaces camufladas de ambiente de trabalho (**IDE / Código**, **Planilha Q4** e **Wiki / Docs**), com troca automática de título e favicon da aba, redimensionamento livre de janela e Modo Foco instantâneo.
+O **ToTrabalhando** é uma aplicação web em Angular 22 para abrir vídeos, sites, pesquisas web e artigos públicos dentro de interfaces camufladas de ambiente de trabalho (**IDE / Código**, **Planilha Q4** e **Wiki / Docs**), com troca automática de título e favicon da aba, redimensionamento livre de janela e Modo Foco instantâneo.
+
+**Acesso:** https://to-trabalhando.vercel.app
 
 ## Como funciona
 
-Cole qualquer URL na barra superior (ou na tela inicial) e pressione **Enter**. A aplicação escolhe automaticamente o melhor modo de exibição:
+Cole qualquer URL ou digite um termo de pesquisa na barra superior (ou na tela inicial) e pressione **Enter**. A aplicação escolhe automaticamente o melhor modo de exibição:
 
 1. **Modo Embed (Iframe Redimensionável)** — converte automaticamente links do **YouTube**, **Vimeo**, **Twitch**, **Spotify** e **CodePen** para seus endpoints oficiais de embed, além de abrir sites compatíveis (**G1**, **CNN Brasil**, **TecMundo**, **Wikipedia**). Possui alças externas para redimensionamento livre (`L × A px`), atalhos de tamanho e controle de opacidade.
-2. **Buscador Integrado do YouTube (`/api/youtube`)** — ao acessar `youtube.com`, exibe uma busca camuflada de vídeos diretamente dentro da skin ativa; ao clicar em um resultado, reproduz no player oficial com botão **Voltar**.
-3. **Modo Leitura Camuflada (`/api/leitura`)** — para portais que bloqueiam `iframe` via `X-Frame-Options` ou `CSP` (como **GE**, **UOL**, **TabNews** e **Dev.to**), extrai o texto limpo e manchetes clicáveis, formatando o conteúdo como código Markdown numerado, linhas de planilha ou documento técnico interno.
-4. **Modo Foco (`ESC × 2`)** — pausa automaticamente o áudio/vídeo no ponto exato (sem perder o minuto assistido), oculta a URL e o histórico lateral e exibe um ambiente de trabalho editável (código C#/SQL na IDE, células editáveis na Planilha ou RFC na Wiki).
+2. **Pesquisa Web Camuflada (`/api/busca`)** — ao digitar `google.com`, `bing.com`, `duckduckgo.com` ou qualquer termo livre, exibe resultados de busca diretamente na skin ativa e abre qualquer link clicado com botão **Voltar**.
+3. **Buscador Integrado do YouTube (`/api/youtube`)** — ao acessar `youtube.com`, exibe uma busca camuflada de vídeos diretamente dentro da skin ativa; ao clicar em um resultado, reproduz no player oficial com botão **Voltar**.
+4. **Modo Leitura Camuflada (`/api/leitura`)** — para portais que bloqueiam `iframe` via `X-Frame-Options` ou `CSP` (como **GE**, **UOL**, **TabNews** e **Dev.to**), extrai o texto limpo e manchetes clicáveis, formatando o conteúdo como código Markdown numerado, linhas de planilha ou documento técnico interno.
+5. **Modo Foco (`ESC × 2`)** — pausa automaticamente o áudio/vídeo no ponto exato (sem perder o minuto assistido), oculta a URL e o histórico lateral e exibe um ambiente de trabalho editável (código C#/SQL na IDE, células editáveis na Planilha ou RFC na Wiki).
 
 ## Privacidade
 

@@ -42,7 +42,7 @@ export async function buscarNaWeb(consultaBruta) {
     return { consulta: '', resultados: [] };
   }
 
-  const endpoint = `https://www.bing.com/search?q=${encodeURIComponent(consulta)}&format=rss&setlang=pt-BR&cc=BR`;
+  const endpoint = `https://www.bing.com/search?q=${encodeURIComponent(consulta)}&format=rss&mkt=pt-BR&setlang=pt-BR&cc=BR`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 

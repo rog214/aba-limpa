@@ -1,0 +1,10 @@
+/dist
+/tmp
+/out-tsc
+/bazel-out
+/node_modules
+/.angular/cache
+.DS_Store
+Thumbs.db
+.env
+.env.local

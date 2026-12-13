@@ -1,0 +1,846 @@
+<div class="app-shell" [attr.data-skin]="skinAtiva()" [class.em-resize]="redimensionando()">
+  <!-- BARRA SUPERIOR CAMUFLADA -->
+  <header class="barra-topo">
+    <div class="topo-esquerda">
+      <div class="selo-app" [attr.title]="'ToTrabalhando — ' + configSkinAtual().nome">
+        <span class="selo-icone" aria-hidden="true">
+          @if (skinAtiva() === 'ide') { &lt;/&gt; }
+          @if (skinAtiva() === 'planilha') { ⊞ }
+          @if (skinAtiva() === 'documento') { ¶ }
+        </span>
+        <span class="selo-arquivo">{{ tituloArquivoTopo() }}</span>
+      </div>
+
+      <div class="seletor-skins" role="tablist" aria-label="Escolher disfarce de trabalho">
+        @for (skin of skins; track skin.id) {
+          <button
+            type="button"
+            role="tab"
+            class="btn-skin"
+            [class.ativo]="skinAtiva() === skin.id"
+            [attr.aria-selected]="skinAtiva() === skin.id"
+            (click)="selecionarSkin(skin.id)"
+          >
+            {{ skin.rotuloCurto }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <form class="form-url" (ngSubmit)="abrirUrl()" novalidate>
+      <span class="prefixo-url" aria-hidden="true">
+        @if (skinAtiva() === 'ide') { &gt; }
+        @if (skinAtiva() === 'planilha') { fx }
+        @if (skinAtiva() === 'documento') { / }
+      </span>
+
+      <input
+        type="url"
+        name="urlDestino"
+        class="input-url"
+        autocomplete="off"
+        spellcheck="false"
+        [readonly]="modoPanico()"
+        [ngModel]="modoPanico() ? textoCampoModoFoco() : urlEntrada()"
+        (ngModelChange)="!modoPanico() && urlEntrada.set($event)"
+        [placeholder]="
+          skinAtiva() === 'planilha'
+            ? 'Cole a URL aqui (YouTube, G1, GE, UOL, Wikipedia) e pressione Enter...'
+            : 'Cole uma URL (YouTube, G1, GE, UOL, Twitch, Wikipedia) e pressione Enter...'
+        "
+        aria-label="Endereço URL para abrir camuflado"
+      />
+
+      @if (!modoPanico()) {
+        @if (urlEntrada()) {
+          <button
+            type="button"
+            class="btn-icone-campo"
+            (click)="limparCampo()"
+            title="Limpar URL"
+            aria-label="Limpar campo de URL"
+          >
+            ✕
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn-icone-campo"
+            (click)="colarDaAreaTransferencia()"
+            title="Colar link copiado"
+            aria-label="Colar link da área de transferência"
+          >
+            Colar
+          </button>
+        }
+
+        <button type="submit" class="btn-abrir" [disabled]="carregando()">
+          {{ carregando() ? 'Abrindo...' : 'Abrir' }}
+        </button>
+      }
+    </form>
+
+    <div class="topo-direita">
+      <button
+        type="button"
+        class="btn-panico"
+        [class.ativo]="modoPanico()"
+        (click)="alternarModoPanico()"
+        title="Atalho rápido: pressione ESC duas vezes"
+      >
+        <span class="ponto-status"></span>
+        <span>{{ modoPanico() ? 'Voltar' : 'Modo Foco' }}</span>
+        <kbd>ESC×2</kbd>
+      </button>
+    </div>
+  </header>
+
+  <!-- SUB-BARRA DE CONTROLES DISCRETOS -->
+  @if (temConteudoAtivo() && !modoPanico()) {
+    <div class="subbarra-controles">
+      <div class="grupo-modo" role="group" aria-label="Modo de visualização">
+        @if (pilhaVoltar().length > 0) {
+          <button type="button" class="btn-mini btn-voltar" (click)="voltarNavegacao()">
+            ← Voltar
+          </button>
+        }
+        <button
+          type="button"
+          class="btn-modo"
+          [class.ativo]="modoAtivo() === 'embed'"
+          (click)="alternarModo('embed')"
+        >
+          Modo Embed (Iframe)
+        </button>
+        <button
+          type="button"
+          class="btn-modo"
+          [class.ativo]="modoAtivo() === 'leitura'"
+          (click)="alternarModo('leitura')"
+        >
+          Modo Leitura Camuflada
+        </button>
+      </div>
+
+      <div class="grupo-ajustes">
+        @if (modoAtivo() === 'embed') {
+          <div class="seletor-tamanho" role="group" aria-label="Atalhos de tamanho da janela">
+            <button
+              type="button"
+              class="btn-mini"
+              [class.ativo]="tamanhoEmbed() === 'compacto'"
+              (click)="definirTamanhoEmbed('compacto')"
+            >
+              Compacto
+            </button>
+            <button
+              type="button"
+              class="btn-mini"
+              [class.ativo]="tamanhoEmbed() === 'medio'"
+              (click)="definirTamanhoEmbed('medio')"
+            >
+              Médio
+            </button>
+            <button
+              type="button"
+              class="btn-mini"
+              [class.ativo]="tamanhoEmbed() === 'expandido'"
+              (click)="definirTamanhoEmbed('expandido')"
+            >
+              Cheio
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="btn-mini"
+            [class.ativo]="ocultarImagens()"
+            (click)="alternarOcultarImagens()"
+          >
+            {{ ocultarImagens() ? 'Imagens ocultas' : 'Ocultar imagens' }}
+          </button>
+        }
+
+        <label class="controle-opacidade" title="Ajustar discrição / opacidade do conteúdo">
+          <span>Opacidade {{ opacidadeConteudo() }}%</span>
+          <input
+            type="range"
+            min="30"
+            max="100"
+            step="5"
+            [ngModel]="opacidadeConteudo()"
+            (ngModelChange)="opacidadeConteudo.set(+$event)"
+          />
+        </label>
+
+        <button type="button" class="btn-mini btn-limpar" (click)="limparSessao()" title="Fechar e limpar histórico">
+          Limpar
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- CORPO DO WORKSPACE -->
+  <div class="workspace-corpo">
+    <!-- BARRA LATERAL INTERATIVA (IDE OU WIKI) -->
+    @if (skinAtiva() === 'ide' || skinAtiva() === 'documento') {
+      <aside class="painel-lateral" aria-label="Explorador do workspace">
+        <div class="lateral-secao">
+          <div class="lateral-titulo">
+            {{ skinAtiva() === 'ide' ? 'EXPLORADOR · ERP-CORE' : 'DOCUMENTAÇÃO INTERNA' }}
+          </div>
+
+          @if (skinAtiva() === 'ide') {
+            <ul class="lista-arquivos">
+              @for (arq of arquivosIde(); track arq.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="btn-arquivo"
+                    [class.ativo]="arquivoIdeAtivoId() === arq.id && (modoPanico() || !temConteudoAtivo())"
+                    (click)="selecionarArquivoIde(arq.id)"
+                  >
+                    <span class="badge-ext">{{ arq.badge }}</span>
+                    <span class="texto-truncado">{{ arq.nome }}</span>
+                  </button>
+                </li>
+              }
+              @if (temConteudoAtivo() && !modoPanico()) {
+                <li>
+                  <button
+                    type="button"
+                    class="btn-arquivo item-camuflado"
+                    [class.ativo]="!modoPanico()"
+                    (click)="voltarParaConteudoExterno()"
+                  >
+                    <span class="badge-ext badge-ext-live">EXT</span>
+                    <span class="texto-truncado">{{ urlResolvida()?.dominio || 'leitura.md' }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <ul class="lista-arquivos">
+              @for (pag of paginasWiki(); track pag.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="btn-arquivo"
+                    [class.ativo]="paginaWikiAtivaId() === pag.id && (modoPanico() || !temConteudoAtivo())"
+                    (click)="selecionarPaginaWiki(pag.id)"
+                  >
+                    <span class="texto-truncado">{{ pag.titulo }}</span>
+                  </button>
+                </li>
+              }
+              @if (temConteudoAtivo() && !modoPanico()) {
+                <li>
+                  <button
+                    type="button"
+                    class="btn-arquivo item-camuflado"
+                    [class.ativo]="!modoPanico()"
+                    (click)="voltarParaConteudoExterno()"
+                  >
+                    <span class="badge-ext badge-ext-live">WEB</span>
+                    <span class="texto-truncado">{{ urlResolvida()?.dominio || 'Artigo aberto' }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        @if (historico().length > 0 && !modoPanico()) {
+          <div class="lateral-secao">
+            <div class="lateral-cabecalho">
+              <span class="lateral-titulo">RECENTES NA SESSÃO</span>
+              <button
+                type="button"
+                class="btn-limpar-hist"
+                (click)="limparHistorico()"
+                title="Excluir todo o histórico da sessão"
+              >
+                Limpar
+              </button>
+            </div>
+            <ul class="lista-historico">
+              @for (item of historico(); track item.url) {
+                <li class="item-historico-linha">
+                  <button
+                    type="button"
+                    class="btn-historico"
+                    (click)="abrirItemHistorico(item)"
+                    [title]="item.url"
+                  >
+                    <span class="hist-titulo">{{ item.titulo }}</span>
+                    <span class="hist-meta">{{ item.modo }} · {{ item.acessadoEm }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-excluir-hist"
+                    (click)="removerItemHistorico($event, item.url)"
+                    title="Remover este item"
+                    aria-label="Remover item do histórico"
+                  >
+                    ✕
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </aside>
+    }
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="area-principal">
+      <!-- MODO PÂNICO / TRABALHO INTERATIVO (EDITÁVEL) -->
+      @if (modoPanico()) {
+        <section class="tela-panico" aria-label="Ambiente de trabalho editável">
+          @if (skinAtiva() === 'ide') {
+            <div class="editor-interativo">
+              <div class="editor-cabecalho">
+                <span>{{ arquivoIdeAtual().nome }}</span>
+                <span class="dica-editavel">Editável · altere ou digite livremente</span>
+              </div>
+              <div class="editor-corpo">
+                <div class="gutter-linhas" aria-hidden="true">
+                  @for (num of numerosLinhasIde(); track num) {
+                    <span>{{ num }}</span>
+                  }
+                </div>
+                <textarea
+                  class="textarea-codigo"
+                  spellcheck="false"
+                  [ngModel]="arquivoIdeAtual().conteudo"
+                  (ngModelChange)="atualizarConteudoIde($event)"
+                  aria-label="Editor de código"
+                ></textarea>
+              </div>
+            </div>
+          } @else if (skinAtiva() === 'planilha') {
+            <div class="grade-planilha-wrap">
+              <div class="planilha-acoes-topo">
+                <span class="dica-editavel">Clique em qualquer célula para editar valores ou digitar notas</span>
+                <button type="button" class="btn-mini" (click)="adicionarLinhaPlanilha()">+ Nova linha</button>
+              </div>
+              <table class="tabela-planilha">
+                <thead>
+                  <tr>
+                    <th class="col-indice"></th>
+                    @for (col of abaPlanilhaAtual().colunas; track col) {
+                      <th>{{ col }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of abaPlanilhaAtual().linhas; track $index; let lIdx = $index) {
+                    <tr>
+                      <td class="col-indice">{{ lIdx + 1 }}</td>
+                      @for (celula of linha; track $index; let cIdx = $index) {
+                        <td class="celula-editavel">
+                          <input
+                            type="text"
+                            class="input-celula"
+                            [class.mono]="cIdx === 0 || cIdx === 3 || cIdx === 4"
+                            [ngModel]="celula"
+                            (ngModelChange)="atualizarCelulaPlanilha(lIdx, cIdx, $event)"
+                            [attr.aria-label]="'Linha ' + (lIdx + 1) + ', coluna ' + (cIdx + 1)"
+                          />
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <article class="folha-documento folha-editavel">
+              <div class="doc-meta">{{ paginaWikiAtual().meta }} · Editável</div>
+              <input
+                type="text"
+                class="input-doc-titulo"
+                [ngModel]="paginaWikiAtual().titulo"
+                (ngModelChange)="atualizarPaginaWiki('titulo', $event)"
+                aria-label="Título do documento"
+              />
+              <textarea
+                class="textarea-doc-corpo"
+                rows="16"
+                [ngModel]="paginaWikiAtual().conteudo"
+                (ngModelChange)="atualizarPaginaWiki('conteudo', $event)"
+                aria-label="Conteúdo do documento"
+              ></textarea>
+            </article>
+          }
+        </section>
+      }
+
+      <!-- MODO EMBED PERSISTENTE (NUNCA DESTRÓI O IFRAME NO MODO FOCO — PRESERVA O TEMPO DO VÍDEO) -->
+      @if (temConteudoAtivo() && modoAtivo() === 'embed' && urlSeguraIframe()) {
+        <section
+          class="area-embed"
+          [class.tam-expandido]="tamanhoEmbed() === 'expandido'"
+          [class.oculto-foco]="modoPanico() || carregando() || !!erroMensagem()"
+        >
+          @if (urlResolvida()?.bloqueiaEmbed) {
+            <div class="aviso-bloqueio-embed">
+              <span>
+                <strong>{{ urlResolvida()?.dominio }}</strong> envia política de segurança (<code>X-Frame-Options / CSP</code>) que bloqueia <code>iframe</code> no navegador.
+              </span>
+              <button type="button" class="btn-mini ativo" (click)="alternarModo('leitura')">
+                Abrir no Modo Leitura Camuflada
+              </button>
+            </div>
+          }
+
+          <div
+            class="moldura-embed"
+            [style.opacity]="opacidadeConteudo() / 100"
+            [style.width.px]="tamanhoEmbed() === 'expandido' ? null : larguraEmbedPx()"
+            [style.height.px]="tamanhoEmbed() === 'expandido' ? null : alturaEmbedPx()"
+          >
+            <div class="moldura-embed-topo">
+              <span class="embed-info">
+                {{ urlResolvida()?.provedor }} · {{ urlResolvida()?.dominio }}
+                @if (tamanhoEmbed() !== 'expandido') {
+                  <span class="dimensao-badge">{{ larguraEmbedPx() }} × {{ alturaEmbedPx() }}</span>
+                }
+              </span>
+              <div class="embed-acoes">
+                <button type="button" class="btn-link-sutil" (click)="alternarModo('leitura')">
+                  Tentar Modo Leitura
+                </button>
+                <a
+                  class="btn-link-sutil"
+                  [href]="urlResolvida()!.urlOriginal"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Original ↗
+                </a>
+              </div>
+            </div>
+
+            <div class="moldura-embed-meio">
+              <iframe
+                #iframeCamuflado
+                class="iframe-camuflado"
+                [class.bloqueia-eventos]="redimensionando()"
+                [src]="urlSeguraIframe()"
+                title="Conteúdo incorporado"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                referrerpolicy="strict-origin-when-cross-origin"
+              ></iframe>
+
+              @if (tamanhoEmbed() !== 'expandido') {
+                <div
+                  class="alca-direita"
+                  (pointerdown)="iniciarResize($event, 'direita')"
+                  title="Arraste para alterar a largura"
+                  aria-hidden="true"
+                ></div>
+              }
+            </div>
+
+            @if (tamanhoEmbed() !== 'expandido') {
+              <div class="moldura-embed-rodape">
+                <div
+                  class="alca-baixo"
+                  (pointerdown)="iniciarResize($event, 'baixo')"
+                  title="Arraste para alterar a altura"
+                >
+                  <span>Arraste as bordas ou o canto para redimensionar</span>
+                </div>
+                <div
+                  class="alca-canto"
+                  (pointerdown)="iniciarResize($event, 'canto')"
+                  title="Arraste para redimensionar livremente"
+                >
+                  ↘
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (!modoPanico()) {
+        @if (carregando()) {
+        <section class="estado-central" aria-live="polite">
+          <div class="spinner"></div>
+          <h2>Carregando conteúdo camuflado...</h2>
+          <p>Extraindo texto limpo e adaptando ao estilo <strong>{{ configSkinAtual().nome }}</strong>.</p>
+        </section>
+      } @else if (erroMensagem()) {
+        <section class="estado-central estado-erro" role="alert">
+          <h2>Não foi possível carregar no modo atual</h2>
+          <p>{{ erroMensagem() }}</p>
+          <div class="acoes-erro">
+            @if (urlResolvida()) {
+              <button type="button" class="btn-primario-card" (click)="alternarModo('embed')">
+                Tentar Modo Embed (Iframe)
+              </button>
+              <a
+                class="btn-secundario-card"
+                [href]="urlResolvida()!.urlOriginal"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Abrir URL original ↗
+              </a>
+            }
+          </div>
+        </section>
+      } @else if (!temConteudoAtivo()) {
+        <section class="boas-vindas">
+          <div class="boas-vindas-grade">
+            <!-- COLUNA ESQUERDA: APRESENTAÇÃO + INPUT DIRETO + ATALHOS -->
+            <div class="boas-vindas-hero">
+              <div class="etiqueta-topo">
+                <span class="etiqueta-dot"></span>
+                <span>ToTrabalhando</span>
+                <span>·</span>
+                <span>{{ configSkinAtual().nome }}</span>
+              </div>
+
+              <h1>
+                Abra sites e vídeos <em>disfarçado</em> de trabalho.
+              </h1>
+
+              <p class="subtitulo">
+                Cole um link abaixo ou na barra superior. Vídeos e portais compatíveis abrem em <strong>Modo Embed</strong> redimensionável; sites restritos viram <strong>Leitura Camuflada</strong> na estética da sua tela.
+              </p>
+
+              <form class="hero-form-url" (ngSubmit)="abrirUrl()" novalidate>
+                <span class="hero-form-prefixo" aria-hidden="true">https://</span>
+                <input
+                  type="url"
+                  name="urlHero"
+                  class="hero-input-url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [ngModel]="urlEntrada()"
+                  (ngModelChange)="urlEntrada.set($event)"
+                  placeholder="youtube.com, g1.globo.com, ge.globo.com, tabnews.com.br..."
+                  aria-label="Endereço URL para abrir camuflado"
+                />
+                <button type="submit" class="btn-primario-card" [disabled]="carregando()">
+                  {{ carregando() ? 'Abrindo...' : 'Abrir →' }}
+                </button>
+              </form>
+
+              <div class="bloco-atalhos">
+                <span class="bloco-rotulo">Acesso rápido</span>
+                <div class="lista-atalhos">
+                  @for (item of atalhosRapidos; track item.rotulo) {
+                    <button type="button" class="chip-atalho" (click)="acionarAtalho(item)">
+                      <span>{{ item.rotulo }}</span>
+                      <span class="chip-tag">{{ item.tag }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- COLUNA DIREITA: SELETOR VISUAL DE DISFARCES + COMANDOS -->
+            <div class="boas-vindas-painel">
+              <div class="painel-box">
+                <div class="painel-box-titulo">Escolha seu disfarce</div>
+                <div class="lista-disfarces">
+                  <button
+                    type="button"
+                    class="card-disfarce"
+                    [class.ativo]="skinAtiva() === 'ide'"
+                    (click)="selecionarSkin('ide')"
+                  >
+                    <span class="disfarce-badge badge-ide">&lt;/&gt;</span>
+                    <span class="disfarce-info">
+                      <strong>IDE / Código</strong>
+                      <span>PedidoService.cs · editor C#/SQL editável</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="card-disfarce"
+                    [class.ativo]="skinAtiva() === 'planilha'"
+                    (click)="selecionarSkin('planilha')"
+                  >
+                    <span class="disfarce-badge badge-planilha">⊞</span>
+                    <span class="disfarce-info">
+                      <strong>Planilha Q4</strong>
+                      <span>Consolidado_Q4.xlsx · células editáveis</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="card-disfarce"
+                    [class.ativo]="skinAtiva() === 'documento'"
+                    (click)="selecionarSkin('documento')"
+                  >
+                    <span class="disfarce-badge badge-doc">¶</span>
+                    <span class="disfarce-info">
+                      <strong>Wiki / Docs</strong>
+                      <span>RFC-042 · documentação técnica interna</span>
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="painel-box">
+                <div class="painel-box-titulo">Recursos integrados</div>
+                <ul class="lista-comandos">
+                  <li>
+                    <kbd>ESC × 2</kbd>
+                    <span>Modo Foco instantâneo: pausa o vídeo, oculta URL/histórico e abre tela de trabalho editável.</span>
+                  </li>
+                  <li>
+                    <kbd>Arrastar ↘</kbd>
+                    <span>Redimensione o vídeo/iframe livremente e ajuste a opacidade sem perder o ponto do vídeo.</span>
+                  </li>
+                  <li>
+                    <kbd>0 rastros</kbd>
+                    <span>Nada salvo no localStorage — exclua itens ou limpe toda a sessão em um clique.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      } @else if (modoAtivo() === 'youtube') {
+        <!-- BUSCA INTEGRADA DO YOUTUBE CAMUFLADA -->
+        <section class="area-youtube" [style.opacity]="opacidadeConteudo() / 100">
+          <div class="yt-barra-busca">
+            <form class="yt-form" (ngSubmit)="pesquisarYoutube()">
+              <input
+                type="text"
+                name="buscaYoutube"
+                class="yt-input"
+                [ngModel]="consultaYoutube()"
+                (ngModelChange)="consultaYoutube.set($event)"
+                placeholder="Pesquisar vídeo ou canal no YouTube..."
+                aria-label="Pesquisar no YouTube"
+              />
+              <button type="submit" class="btn-abrir">Pesquisar</button>
+            </form>
+
+            <div class="yt-atalhos">
+              <button type="button" class="btn-mini" (click)="pesquisarYoutube('lofi hip hop radio')">Lofi Focus</button>
+              <button type="button" class="btn-mini" (click)="pesquisarYoutube('ge futebol gols hoje')">Futebol / GE</button>
+              <button type="button" class="btn-mini" (click)="pesquisarYoutube('dotnet 10 angular 22')">.NET &amp; Angular</button>
+              <button type="button" class="btn-mini" (click)="pesquisarYoutube('podcast tecnologia brasil')">Podcasts</button>
+            </div>
+          </div>
+
+          <div class="yt-lista">
+            @for (video of videosYoutube(); track video.id; let i = $index) {
+              <button type="button" class="yt-card" (click)="abrirVideoDaBusca(video)">
+                @if (!ocultarImagens()) {
+                  <div class="yt-thumb-wrap">
+                    <img [src]="video.thumbnail" [alt]="video.titulo" loading="lazy" />
+                    <span class="yt-duracao">{{ video.duracao }}</span>
+                  </div>
+                } @else {
+                  <span class="yt-indice">{{ i + 1 }}</span>
+                }
+                <div class="yt-meta">
+                  <span class="yt-titulo">{{ video.titulo }}</span>
+                  <span class="yt-sub">
+                    {{ video.canal }}
+                    @if (video.visualizacoes) { · {{ video.visualizacoes }} }
+                    @if (ocultarImagens()) { · {{ video.duracao }} }
+                  </span>
+                </div>
+              </button>
+            }
+          </div>
+        </section>
+      } @else if (modoAtivo() === 'leitura' && artigoAtual(); as artigo) {
+        <!-- MODO LEITURA CAMUFLADA (COM MANCHETES CLICÁVEIS) -->
+        <section class="area-leitura" [style.opacity]="opacidadeConteudo() / 100">
+          @if (skinAtiva() === 'ide') {
+            <div class="leitura-ide">
+              <div class="linha-codigo">
+                <span class="num-linha">1</span>
+                <code class="cod-comentario">// Fonte: {{ artigo.siteNome }} ({{ artigo.dominio }}) · ~{{ artigo.minutosLeitura }} min</code>
+              </div>
+              <div class="linha-codigo">
+                <span class="num-linha">2</span>
+                <code class="cod-assinatura"># {{ artigo.titulo }}</code>
+              </div>
+              @if (artigo.resumo) {
+                <div class="linha-codigo">
+                  <span class="num-linha">3</span>
+                  <code class="cod-comentario">&gt; {{ artigo.resumo }}</code>
+                </div>
+              }
+              @for (bloco of artigo.blocos; track $index; let i = $index) {
+                @if (bloco.tipo !== 'imagem' || !ocultarImagens()) {
+                  <div class="linha-codigo">
+                    <span class="num-linha">{{ i + 4 }}</span>
+                    @if (bloco.tipo === 'subtitulo') {
+                      <code class="cod-assinatura">## {{ bloco.texto }}</code>
+                    } @else if (bloco.tipo === 'link') {
+                      <button type="button" class="link-leitura-ide" (click)="abrirLinkArtigo(bloco.url)">
+                        [abrir] {{ bloco.texto }}
+                      </button>
+                    } @else if (bloco.tipo === 'citacao') {
+                      <code class="cod-comentario">&gt; {{ bloco.texto }}</code>
+                    } @else if (bloco.tipo === 'lista') {
+                      <code class="cod-normal">- {{ bloco.texto }}</code>
+                    } @else if (bloco.tipo === 'imagem' && bloco.url) {
+                      <figure class="img-leitura-wrap">
+                        <img [src]="bloco.url" [alt]="bloco.texto" loading="lazy" />
+                      </figure>
+                    } @else {
+                      <code class="cod-normal">{{ bloco.texto }}</code>
+                    }
+                  </div>
+                }
+              }
+            </div>
+          } @else if (skinAtiva() === 'planilha') {
+            <div class="grade-planilha-wrap">
+              <table class="tabela-planilha tabela-leitura">
+                <thead>
+                  <tr>
+                    <th class="col-indice"></th>
+                    <th class="col-tipo">A · Tipo</th>
+                    <th>B · Conteúdo ({{ artigo.dominio }})</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="col-indice">1</td>
+                    <td class="mono">TITULO</td>
+                    <td class="celula-titulo">{{ artigo.titulo }}</td>
+                  </tr>
+                  @if (artigo.resumo) {
+                    <tr>
+                      <td class="col-indice">2</td>
+                      <td class="mono">RESUMO</td>
+                      <td>{{ artigo.resumo }}</td>
+                    </tr>
+                  }
+                  @for (bloco of artigo.blocos; track $index; let i = $index) {
+                    @if (bloco.tipo !== 'imagem' || !ocultarImagens()) {
+                      <tr>
+                        <td class="col-indice">{{ i + 3 }}</td>
+                        <td class="mono">{{ bloco.tipo.toUpperCase() }}</td>
+                        <td>
+                          @if (bloco.tipo === 'subtitulo') {
+                            <strong>{{ bloco.texto }}</strong>
+                          } @else if (bloco.tipo === 'link') {
+                            <button type="button" class="link-leitura-celula" (click)="abrirLinkArtigo(bloco.url)">
+                              {{ bloco.texto }} ↗
+                            </button>
+                          } @else if (bloco.tipo === 'imagem' && bloco.url) {
+                            <img class="img-planilha" [src]="bloco.url" [alt]="bloco.texto" loading="lazy" />
+                          } @else {
+                            {{ bloco.texto }}
+                          }
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <article class="folha-documento">
+              <div class="doc-meta">
+                {{ artigo.siteNome }} · {{ artigo.dominio }} · Leitura de {{ artigo.minutosLeitura }} min
+              </div>
+              <h1>{{ artigo.titulo }}</h1>
+              @if (artigo.resumo) {
+                <p class="doc-lead">{{ artigo.resumo }}</p>
+              }
+              @if (artigo.imagemCapa && !ocultarImagens()) {
+                <img class="doc-capa" [src]="artigo.imagemCapa" [alt]="artigo.titulo" loading="lazy" />
+              }
+              @for (bloco of artigo.blocos; track $index) {
+                @if (bloco.tipo === 'subtitulo') {
+                  <h2>{{ bloco.texto }}</h2>
+                } @else if (bloco.tipo === 'link') {
+                  <p>
+                    <button type="button" class="link-leitura-doc" (click)="abrirLinkArtigo(bloco.url)">
+                      {{ bloco.texto }} →
+                    </button>
+                  </p>
+                } @else if (bloco.tipo === 'citacao') {
+                  <blockquote>{{ bloco.texto }}</blockquote>
+                } @else if (bloco.tipo === 'lista') {
+                  <p class="doc-lista">• {{ bloco.texto }}</p>
+                } @else if (bloco.tipo === 'codigo') {
+                  <pre><code>{{ bloco.texto }}</code></pre>
+                } @else if (bloco.tipo === 'imagem' && bloco.url && !ocultarImagens()) {
+                  <figure class="doc-figura">
+                    <img [src]="bloco.url" [alt]="bloco.texto" loading="lazy" />
+                  </figure>
+                } @else if (bloco.tipo === 'paragrafo') {
+                  <p>{{ bloco.texto }}</p>
+                }
+              }
+            </article>
+          }
+        </section>
+      }
+      }
+    </main>
+  </div>
+
+  <!-- RODAPÉ / STATUS BAR (COM ABAS INTERATIVAS NA PLANILHA) -->
+  <footer class="barra-status">
+    <div class="status-esq">
+      @if (skinAtiva() === 'ide') {
+        <span>main*</span>
+        <span>·</span>
+        <span>.NET 10 / Angular 22</span>
+        <span>·</span>
+        <span>UTF-8</span>
+      } @else if (skinAtiva() === 'planilha') {
+        @for (aba of abasPlanilha(); track aba.id) {
+          <button
+            type="button"
+            class="aba-planilha"
+            [class.ativa]="abaPlanilhaAtivaId() === aba.id && (modoPanico() || !temConteudoAtivo())"
+            (click)="selecionarAbaPlanilha(aba.id)"
+          >
+            {{ aba.nome }}
+          </button>
+        }
+        @if (temConteudoAtivo() && !modoPanico()) {
+          <button
+            type="button"
+            class="aba-planilha"
+            [class.ativa]="!modoPanico()"
+            (click)="voltarParaConteudoExterno()"
+          >
+            {{ urlResolvida()?.dominio || 'Externo' }}
+          </button>
+        }
+      } @else {
+        <span>Workspace Corporativo</span>
+        <span>·</span>
+        <span>Sincronizado</span>
+      }
+    </div>
+
+    <div class="status-dir">
+      @if (avisoRapido()) {
+        <span class="status-aviso">{{ avisoRapido() }}</span>
+      }
+      <a
+        href="https://www.rogerfr.dev/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="status-link"
+      >
+        Desenvolvido por Roger
+      </a>
+    </div>
+  </footer>
+</div>
